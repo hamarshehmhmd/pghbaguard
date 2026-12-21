@@ -1,0 +1,8 @@
+# Minimum severity that produces exit code 1: error, warning, or info.
+fail_on = "error"
+
+# Do not follow include, include_if_exists, or include_dir.
+no_includes = false
+
+# Rule IDs to suppress. Unknown IDs are an error.
+ignore = []

@@ -1,0 +1,72 @@
+name: pghbaguard
+description: Lint PostgreSQL pg_hba.conf files with pghbaguard
+branding:
+  icon: shield
+  color: blue
+inputs:
+  paths:
+    description: Files to lint. Separate multiple paths with spaces.
+    required: false
+    default: pg_hba.conf
+  fail-on:
+    description: "Minimum severity that fails the check: error, warning, or info"
+    required: false
+    default: error
+  format:
+    description: "Output format: human, json, sarif, or github"
+    required: false
+    default: github
+  ignore:
+    description: Comma-separated rule IDs to ignore
+    required: false
+    default: ""
+  no-includes:
+    description: Do not follow include directives when true
+    required: false
+    default: "false"
+  version:
+    description: "source builds this checkout; a tag such as v0.1.0 downloads the release binary"
+    required: false
+    default: source
+runs:
+  using: composite
+  steps:
+    - name: Install pghbaguard
+      shell: bash
+      run: |
+        set -euo pipefail
+        if [ "${{ inputs.version }}" = "source" ]; then
+          cargo install --path "${{ github.action_path }}" --locked --force
+        else
+          case "$(uname -s)-$(uname -m)" in
+            Linux-x86_64) asset="pghbaguard-x86_64-unknown-linux-gnu" ;;
+            Darwin-arm64) asset="pghbaguard-aarch64-apple-darwin" ;;
+            MINGW*|MSYS*|CYGWIN*|Windows_NT-*) asset="pghbaguard-x86_64-pc-windows-msvc.exe" ;;
+            *)
+              echo "No release binary for $(uname -s)-$(uname -m). Use version: source." >&2
+              exit 1
+              ;;
+          esac
+          url="https://github.com/${{ github.repository }}/releases/download/${{ inputs.version }}/${asset}"
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -fsSL -o "$RUNNER_TEMP/bin/download" "$url"
+          if [[ "$asset" == *.exe ]]; then
+            mv "$RUNNER_TEMP/bin/download" "$RUNNER_TEMP/bin/pghbaguard.exe"
+          else
+            mv "$RUNNER_TEMP/bin/download" "$RUNNER_TEMP/bin/pghbaguard"
+            chmod +x "$RUNNER_TEMP/bin/pghbaguard"
+          fi
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+        fi
+    - name: Lint pg_hba.conf
+      shell: bash
+      run: |
+        set -euo pipefail
+        args=(check ${{ inputs.paths }} --format "${{ inputs.format }}" --fail-on "${{ inputs.fail-on }}")
+        if [ -n "${{ inputs.ignore }}" ]; then
+          args+=(--ignore "${{ inputs.ignore }}")
+        fi
+        if [ "${{ inputs.no-includes }}" = "true" ]; then
+          args+=(--no-includes)
+        fi
+        pghbaguard "${args[@]}"
