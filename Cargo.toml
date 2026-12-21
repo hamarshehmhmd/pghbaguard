@@ -1,0 +1,35 @@
+[package]
+name = "pghbaguard"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"
+authors = ["Mohammad Hamarsheh"]
+description = "Fast, offline security and semantics linter and connection simulator for PostgreSQL pg_hba.conf"
+license = "MIT"
+repository = "https://github.com/hamarshehmhmd/pghbaguard"
+readme = "README.md"
+keywords = ["postgresql", "pg_hba", "linter", "security", "sarif"]
+categories = ["command-line-utilities", "development-tools"]
+exclude = ["/.github/**", "/dist/**"]
+
+[dependencies]
+# Upper bounds keep the MSRV at 1.80. clap 4.6 and several 2026 crates require 1.85.
+clap = { version = "=4.5.23", features = ["derive", "wrap_help"] }
+regex = "=1.11.1"
+serde = { version = "=1.0.217", features = ["derive"] }
+serde_json = "=1.0.134"
+toml = "=0.8.19"
+
+# Transitive pins. Newer releases of these crates require Rust 1.85 (edition 2024)
+# or break toml 0.8.19. They are not used directly; they keep the 1.80 MSRV.
+anstyle-query = "=1.1.5"
+anstyle-wincon = "=3.0.11"
+indexmap = "=2.11.4"
+toml_edit = "=0.22.22"
+windows-sys = "=0.61.2"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+opt-level = 3
+strip = "symbols"

@@ -1,0 +1,7 @@
+- id: pghbaguard
+  name: pghbaguard
+  description: Lint PostgreSQL pg_hba.conf files for security and semantics issues
+  language: rust
+  entry: pghbaguard check --fail-on=error
+  files: (^|/)pg_hba\.conf$
+  pass_filenames: true
