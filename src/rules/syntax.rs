@@ -65,9 +65,7 @@ fn option_allowed(rule: &HbaRule, key: &str) -> bool {
     if key == "clientcert" && rule.conn_type == ConnType::HostSsl {
         return true;
     }
-    allowed_keys(rule.method)
-        .iter()
-        .any(|candidate| *candidate == key)
+    allowed_keys(rule.method).contains(&key)
 }
 
 fn allowed_keys(method: AuthMethod) -> &'static [&'static str] {
